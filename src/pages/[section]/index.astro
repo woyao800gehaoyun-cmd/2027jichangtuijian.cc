@@ -1,0 +1,215 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SECTION_META } from '../../data/site';
+import type { SectionSlug } from '../../content.config';
+import { buildBreadcrumbJsonLd, buildItemListJsonLd } from '../../utils/seo';
+
+export function getStaticPaths() {
+  const articleSections: SectionSlug[] = [
+    'buying-guide',
+    'price-guide',
+    'traffic-guide',
+    'route-guide',
+    'protocol-guide',
+    'client-guide',
+    'ai-guide',
+    'troubleshooting',
+  ];
+  return articleSections.map((section) => ({ params: { section } }));
+}
+
+const { section } = Astro.params as { section: SectionSlug };
+const meta = SECTION_META[section];
+const allArticles = await getCollection('articles', ({ data }) => data.section === section);
+const sorted = [...allArticles].sort((a, b) => {
+  if (a.data.articleType === 'pillar' && b.data.articleType !== 'pillar') return -1;
+  if (b.data.articleType === 'pillar' && a.data.articleType !== 'pillar') return 1;
+  return b.data.publishedDate.localeCompare(a.data.publishedDate);
+});
+
+const breadcrumb = buildBreadcrumbJsonLd([
+  { name: '首页', url: '/' },
+  { name: meta.title, url: `/${section}/` },
+]);
+
+const itemList = buildItemListJsonLd(
+  meta.title,
+  sorted.map((art) => {
+    const slug = art.data.slug ?? art.id.split('/').pop()?.replace(/\.mdx?$/, '') ?? art.id;
+    return {
+      name: art.data.title,
+      url: `/${section}/${slug}/`,
+      description: art.data.description,
+    };
+  })
+);
+---
+
+<BaseLayout
+  title={meta.seoTitle}
+  description={meta.description}
+  canonicalPath={`/${section}/`}
+  jsonLd={[breadcrumb, itemList]}
+>
+  <section class="sec-hero">
+    <div class="container">
+      <nav aria-label="面包屑导航">
+        <ol class="breadcrumb">
+          <li><a href="/">首页</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">{meta.title}</li>
+        </ol>
+      </nav>
+      <div class="sec-hero__eyebrow">
+        <span class="ed-num">{meta.index}</span>
+        <span class="mono sec-hero__en">{meta.enTitle}</span>
+      </div>
+      <h1>{meta.title}</h1>
+      <p class="sec-hero__intro">{meta.intro}</p>
+      <div class="sec-hero__tools">
+        <a href="/tools/cost-calculator/" class="btn btn--primary btn--sm">套餐成本计算器</a>
+        <a href="/tools/package-comparator/" class="btn btn--outline btn--sm">套餐选择比较器</a>
+        <a href="/purchase-checklist/" class="btn btn--orange btn--sm">购买前检查清单</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="container">
+      <div class="sec-article-grid">
+        {
+          sorted.map((art) => {
+            const slug = art.data.slug ?? art.id.split('/').pop()?.replace(/\.mdx?$/, '') ?? art.id;
+            const href = `/${section}/${slug}/`;
+            return (
+              <a href={href} class={`ed-card sec-card ${art.data.articleType === 'pillar' ? 'sec-card--pillar' : ''}`}>
+                <div class="sec-card__top">
+                  <span class={`tag ${art.data.articleType === 'pillar' ? 'tag--orange' : 'tag--blue'}`}>
+                    {art.data.articleType === 'pillar' ? '核心支柱指南' : art.data.categoryLabel}
+                  </span>
+                  <span class="mono sec-card__date">{art.data.publishedDate}</span>
+                </div>
+                <h2>{art.data.title}</h2>
+                <p>{art.data.description}</p>
+                {art.data.summaryPoints.length > 0 && (
+                  <ul class="sec-card__pts">
+                    {art.data.summaryPoints.slice(0, 2).map((pt) => (
+                      <li>{pt}</li>
+                    ))}
+                  </ul>
+                )}
+                <span class="sec-card__go">阅读全文 →</span>
+              </a>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .sec-hero {
+    background: var(--paper-elevated);
+    border-bottom: 2px solid var(--ink);
+    padding-block: clamp(28px, 4.5vw, 56px);
+  }
+
+  .sec-hero__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .sec-hero__en {
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    color: var(--blue);
+    font-weight: 700;
+  }
+
+  .sec-hero h1 {
+    margin-bottom: 12px;
+  }
+
+  .sec-hero__intro {
+    max-width: 68ch;
+    font-size: 1.04rem;
+    color: var(--ink-secondary);
+    margin-bottom: 20px;
+  }
+
+  .sec-hero__tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .sec-article-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .sec-card {
+    text-decoration: none;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .sec-card--pillar {
+    grid-column: 1 / -1;
+    border-left: 5px solid var(--orange);
+  }
+
+  .sec-card__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sec-card__date {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  .sec-card h2 {
+    font-size: 1.24rem;
+    margin: 0;
+  }
+
+  .sec-card--pillar h2 {
+    font-size: 1.52rem;
+  }
+
+  .sec-card p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--ink-secondary);
+  }
+
+  .sec-card__pts {
+    margin: 4px 0 0;
+    padding-left: 1.15rem;
+    font-size: 0.85rem;
+    color: var(--ink-secondary);
+  }
+
+  .sec-card__go {
+    margin-top: auto;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  @media (max-width: 768px) {
+    .sec-article-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

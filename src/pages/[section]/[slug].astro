@@ -1,0 +1,71 @@
+---
+import { getCollection, render } from 'astro:content';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+
+export async function getStaticPaths() {
+  const articles = await getCollection('articles');
+  return articles.map((entry) => {
+    const slug = entry.data.slug ?? entry.id.split('/').pop()?.replace(/\.mdx?$/, '') ?? entry.id;
+    return {
+      params: {
+        section: entry.data.section,
+        slug,
+      },
+      props: { entry, slug },
+    };
+  });
+}
+
+const { entry, slug } = Astro.props;
+const { Content, headings } = await render(entry);
+
+const allArticles = await getCollection('articles');
+const relatedMap = new Map(
+  allArticles.map((a) => {
+    const aSlug = a.data.slug ?? a.id.split('/').pop()?.replace(/\.mdx?$/, '') ?? a.id;
+    return [`${a.data.section}/${aSlug}`, { a, href: `/${a.data.section}/${aSlug}/` }];
+  })
+);
+
+const explicitRelated = entry.data.relatedSlugs
+  .map((key) => relatedMap.get(key))
+  .filter((v): v is NonNullable<typeof v> => Boolean(v));
+
+const sameSectionFallback = allArticles
+  .filter((a) => a.data.section === entry.data.section && a.id !== entry.id)
+  .slice(0, 4)
+  .map((a) => {
+    const aSlug = a.data.slug ?? a.id.split('/').pop()?.replace(/\.mdx?$/, '') ?? a.id;
+    return { a, href: `/${a.data.section}/${aSlug}/` };
+  });
+
+const combined = [...explicitRelated, ...sameSectionFallback]
+  .filter((item, index, arr) => arr.findIndex((x) => x.href === item.href) === index)
+  .slice(0, 3)
+  .map(({ a, href }) => ({
+    title: a.data.title,
+    href,
+    categoryLabel: a.data.categoryLabel,
+  }));
+---
+
+<ArticleLayout
+  title={entry.data.title}
+  seoTitle={entry.data.seoTitle}
+  description={entry.data.description}
+  section={entry.data.section}
+  slug={slug}
+  categoryLabel={entry.data.categoryLabel}
+  articleType={entry.data.articleType}
+  publishedDate={entry.data.publishedDate}
+  updatedDate={entry.data.updatedDate}
+  readingMinutes={entry.data.readingMinutes}
+  primaryKeyword={entry.data.primaryKeyword}
+  keywords={entry.data.keywords}
+  summaryPoints={entry.data.summaryPoints}
+  faqs={entry.data.faqs}
+  headings={headings}
+  relatedArticles={combined}
+>
+  <Content />
+</ArticleLayout>

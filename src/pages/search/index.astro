@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../data/site';
+import { buildBreadcrumbJsonLd } from '../../utils/seo';
+
+const breadcrumb = buildBreadcrumbJsonLd([
+  { name: '首页', url: '/' },
+  { name: '站内全文搜索', url: '/search/' },
+]);
+---
+
+<BaseLayout
+  title={`站内全文搜索｜检索指南、线路知识、客户端教程与品牌档案 - ${SITE.brandZh}`}
+  description="使用 Pagefind 静态全文检索，快速查找机场选购指南、IEPL/BGP线路知识、Clash/Shadowrocket/V2RayN客户端配置、AI网络环境与售后排障文章。"
+  canonicalPath="/search/"
+  jsonLd={[breadcrumb]}
+  noindex={true}
+>
+  <section class="search-hero">
+    <div class="container">
+      <nav aria-label="面包屑导航">
+        <ol class="breadcrumb">
+          <li><a href="/">首页</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">站内检索</li>
+        </ol>
+      </nav>
+      <h1>站内全文检索</h1>
+      <p style="max-width:64ch;color:var(--ink-secondary);">
+        输入关键词（例如：IEPL、每GB成本、Clash Verge Rev、Shadowrocket、ChatGPT、退款规则、不限时套餐）即可即时检索全站文档与品牌档案。
+      </p>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="container" data-pagefind-ignore>
+      <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+      <div id="pagefind-search" class="pf-shell"></div>
+      <script is:inline src="/pagefind/pagefind-ui.js"></script>
+      <script is:inline>
+        window.addEventListener('DOMContentLoaded', () => {
+          if (typeof PagefindUI !== 'undefined') {
+            new PagefindUI({
+              element: '#pagefind-search',
+              showSubResults: true,
+              showImages: false,
+              translations: {
+                placeholder: '输入关键词搜索全站文章与档案...',
+                clear_search: '清除',
+                load_more: '加载更多结果',
+                zero_results: '未找到与“[SEARCH_TERM]”直接匹配的内容，建议尝试更简短的关键词。',
+                many_results: '共找到 [COUNT] 条关于“[SEARCH_TERM]”的结果',
+                one_result: '找到 1 条关于“[SEARCH_TERM]”的结果',
+              },
+            });
+            const q = new URLSearchParams(window.location.search).get('q');
+            if (q) {
+              const input = document.querySelector('#pagefind-search input');
+              if (input) {
+                input.value = q;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+              }
+            }
+          } else {
+            const el = document.getElementById('pagefind-search');
+            if (el) {
+              el.innerHTML = '<p>本地开发模式下请先运行 <code>npm run build</code> 以生成 Pagefind 搜索索引。</p>';
+            }
+          }
+        });
+      </script>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .search-hero {
+    background: var(--paper-elevated);
+    border-bottom: 2px solid var(--ink);
+    padding-block: clamp(28px, 4vw, 52px);
+  }
+  .pf-shell {
+    background: var(--paper-card);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    --pagefind-ui-primary: #244A78;
+    --pagefind-ui-text: #242A30;
+    --pagefind-ui-background: #FCFBF8;
+    --pagefind-ui-border: #D2CEC4;
+    --pagefind-ui-tag: #E4E1D9;
+    --pagefind-ui-font: 'Noto Sans SC', system-ui, sans-serif;
+  }
+</style>

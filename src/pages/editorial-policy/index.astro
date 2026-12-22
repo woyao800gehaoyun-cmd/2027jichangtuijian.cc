@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../data/site';
+import { buildBreadcrumbJsonLd } from '../../utils/seo';
+
+const breadcrumb = buildBreadcrumbJsonLd([
+  { name: '首页', url: '/' },
+  { name: '编辑原则与商业披露', url: '/editorial-policy/' },
+]);
+---
+
+<BaseLayout
+  title={`编辑原则、核实标准与商业披露 - ${SITE.brandZh}`}
+  description="了解机场选购研究所的消费者指南定位、资料核实流程、推广链接 rel='nofollow sponsored noopener' 规范及隐私保护准则。"
+  canonicalPath="/editorial-policy/"
+  jsonLd={[breadcrumb]}
+>
+  <section class="policy-hero">
+    <div class="container">
+      <nav aria-label="面包屑导航">
+        <ol class="breadcrumb">
+          <li><a href="/">首页</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">编辑原则与商业披露</li>
+        </ol>
+      </nav>
+      <h1>编辑原则与商业关系披露</h1>
+      <p style="max-width:70ch;color:var(--ink-secondary);">
+        机场选购研究所（{SITE.domain}）坚持消费者报告式的研究方法：让用户看懂价格、线路、客户端与风险，而非被黑箱排行榜牵着走。
+      </p>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="container prose">
+      <h2>一、网站独立定位</h2>
+      <p>
+        本站不是机场推广排行榜，也不接受付费置顶或删改负面风险提示。我们聚焦于解决消费者在选购过程中的真实困惑：如何根据设备与用量选套餐、如何计算每GB真实成本、如何听懂 IEPL/IPLC/BGP/中转/直连术语，以及下单前必须核对哪些售后条款。
+      </p>
+
+      <h2>二、品牌资料核实准则</h2>
+      <ul>
+        <li><strong>原始数据优先：</strong>品牌资料库中展示的套餐价格、流量与计费周期，均需有可复核的原始来源与核实时间戳。</li>
+        <li><strong>绝不虚构数据：</strong>未核实的线路架构、节点数量、测速截图、退款成功率与客服响应时间一律留空或标注“待核实”，绝不编造。</li>
+        <li><strong>禁止未确认链接：</strong>本站不收录任何来源不明或未经核实的注册跳转链接，防止钓鱼站点与假冒入口误导读者。</li>
+      </ul>
+
+      <h2>三、推广链接与商业披露规范</h2>
+      <p>
+        当本站品牌资料库收录经核实的外部注册入口并可能包含推广合作参数时，我们严格执行以下三条规范：
+      </p>
+      <ol>
+        <li>所有外部推广链接统一添加 <code>rel="nofollow sponsored noopener"</code> 属性；</li>
+        <li>在注册入口按钮邻近位置清晰标注“推广关系说明”，绝不将商业链接伪装成普通中立资料链接；</li>
+        <li>编辑部的内容写作、风险提示与交互工具计算逻辑与任何推广收益完全隔离。</li>
+      </ol>
+
+      <h2>四、交互工具隐私原则</h2>
+      <p>
+        本站提供的套餐成本计算器、自定义比价工作台及购买前检查清单均为纯前端本地工具。你录入的价格、勾选记录仅保存在当前浏览器本地，不上传至任何服务器，也不收集邮箱、订单号或支付信息。
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .policy-hero {
+    background: var(--paper-elevated);
+    border-bottom: 2px solid var(--ink);
+    padding-block: clamp(28px, 4vw, 52px);
+  }
+</style>

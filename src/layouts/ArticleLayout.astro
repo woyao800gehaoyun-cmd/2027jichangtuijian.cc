@@ -1,0 +1,660 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { BRANDS } from '../data/brands';
+import { SECTION_META, SITE } from '../data/site';
+import type { SectionSlug } from '../content.config';
+import { buildArticleJsonLd, buildBreadcrumbJsonLd, buildFaqJsonLd } from '../utils/seo';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface RelatedArticle {
+  title: string;
+  href: string;
+  categoryLabel: string;
+}
+
+interface Props {
+  title: string;
+  seoTitle?: string;
+  description: string;
+  section: SectionSlug;
+  slug: string;
+  categoryLabel: string;
+  articleType: string;
+  publishedDate: string;
+  updatedDate?: string;
+  readingMinutes?: number;
+  primaryKeyword: string;
+  keywords: string[];
+  summaryPoints: string[];
+  faqs: { question: string; answer: string }[];
+  headings: Heading[];
+  relatedArticles: RelatedArticle[];
+}
+
+const {
+  title,
+  seoTitle,
+  description,
+  section,
+  slug,
+  categoryLabel,
+  articleType,
+  publishedDate,
+  updatedDate,
+  readingMinutes = 8,
+  primaryKeyword,
+  keywords,
+  summaryPoints,
+  faqs,
+  headings,
+  relatedArticles,
+} = Astro.props;
+
+const secMeta = SECTION_META[section];
+const pageUrl = `/${section}/${slug}/`;
+const finalSeoTitle = seoTitle ?? `${title}｜${secMeta.title} - ${SITE.brandZh}`;
+
+const breadcrumbSchema = buildBreadcrumbJsonLd([
+  { name: '首页', url: '/' },
+  { name: secMeta.title, url: `/${section}/` },
+  { name: title, url: pageUrl },
+]);
+
+const articleSchema = buildArticleJsonLd({
+  title,
+  description,
+  url: pageUrl,
+  publishedDate,
+  updatedDate,
+  section: secMeta.title,
+  keywords: [primaryKeyword, ...keywords],
+});
+
+const faqSchema = buildFaqJsonLd(faqs);
+const jsonLdList = [breadcrumbSchema, articleSchema, ...(faqSchema ? [faqSchema] : [])];
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const top3Brands = BRANDS.slice(0, 3);
+const top5Brands = BRANDS.slice(0, 5);
+---
+
+<BaseLayout
+  title={finalSeoTitle}
+  description={description}
+  canonicalPath={pageUrl}
+  ogType="article"
+  publishedDate={publishedDate}
+  updatedDate={updatedDate}
+  jsonLd={jsonLdList}
+>
+  <article class="article-shell">
+    <div class="article-hero">
+      <div class="container article-hero__grid">
+        <div class="article-hero__main">
+          <nav aria-label="面包屑导航">
+            <ol class="breadcrumb">
+              <li><a href="/">首页</a></li>
+              <li aria-hidden="true">/</li>
+              <li><a href={`/${section}/`}>{secMeta.title}</a></li>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page">{categoryLabel}</li>
+            </ol>
+          </nav>
+
+          <div class="article-hero__meta">
+            <span class="ed-num">{secMeta.index}</span>
+            <span class="tag tag--blue">{categoryLabel}</span>
+            {articleType === 'pillar' && <span class="tag tag--orange">核心支柱指南</span>}
+            <span class="meta-item mono">发布：{publishedDate}</span>
+            {updatedDate && <span class="meta-item mono">修订：{updatedDate}</span>}
+            <span class="meta-item">预计阅读 {readingMinutes} 分钟</span>
+          </div>
+
+          <h1 class="article-hero__title">{title}</h1>
+          <p class="article-hero__lead">{description}</p>
+
+          {
+            summaryPoints.length > 0 && (
+              <div class="summary-card">
+                <div class="summary-card__head">
+                  <span class="mono">KEY TAKEAWAYS</span>
+                  <span>本文核心结论速览</span>
+                </div>
+                <ul>
+                  {summaryPoints.map((pt) => (
+                    <li>{pt}</li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
+        </div>
+
+        <aside class="article-hero__aside" aria-label="2027 实测优选品牌速查">
+          <div class="hero-pick-card">
+            <div class="hero-pick-card__head">
+              <span class="mono">TOP PICKS · 2027优选速查</span>
+              <a href="/provider-library/">全部11家 →</a>
+            </div>
+            <p class="hero-pick-card__sub">综合长期稳定、晚高峰线路与客服响应效率精选前三：</p>
+            <ul class="hero-pick-list">
+              {
+                top3Brands.map((b) => (
+                  <li class="hero-pick-item">
+                    <div class="hero-pick-item__top">
+                      <a href={`/provider-library/${b.slug}/`} class="hero-pick-name">
+                        <span class="mono pick-rank">#{b.rank}</span> {b.name}
+                      </a>
+                      <span class="tag tag--blue mono">码 {b.couponCode}</span>
+                    </div>
+                    <p class="hero-pick-note">{b.featuredPlanNote}</p>
+                    <div class="hero-pick-actions">
+                      <a href={`/provider-library/${b.slug}/`} class="pick-link">5000字测评</a>
+                      <a
+                        href={b.affiliateUrl}
+                        target="_blank"
+                        rel="nofollow sponsored noopener"
+                        class="btn btn--orange btn--sm"
+                        data-affiliate-link="true"
+                      >
+                        官网注册
+                      </a>
+                    </div>
+                  </li>
+                ))
+              }
+            </ul>
+            <div class="hero-pick-card__foot">
+              <a href="/tools/package-comparator/" class="btn btn--primary btn--sm" style="width:100%;">
+                对比全部 57 套原价套餐
+              </a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="container article-grid">
+      <div class="article-main">
+        <div class="prose">
+          <slot />
+        </div>
+
+        {
+          faqs.length > 0 && (
+            <section class="article-faq" aria-labelledby="faq-heading">
+              <h2 id="faq-heading">常见问题解答</h2>
+              <div class="faq-list">
+                {faqs.map((item, idx) => (
+                  <details class="faq-item" open={idx === 0}>
+                    <summary>
+                      <span class="faq-q-num mono">Q{idx + 1}</span>
+                      <span>{item.question}</span>
+                    </summary>
+                    <p>{item.answer}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )
+        }
+
+        <div class="disclosure-box article-disclosure">
+          <strong>编辑独立声明：</strong>
+          {SITE.editorialStatement} 如需核算具体套餐的每GB成本，可使用
+          <a href="/tools/cost-calculator/">套餐成本计算器</a>或前往
+          <a href="/purchase-checklist/">购买前检查清单</a>完成下单前核对。
+        </div>
+
+        {
+          relatedArticles.length > 0 && (
+            <section class="related-block" aria-labelledby="related-heading">
+              <h2 id="related-heading">延伸阅读与相关指南</h2>
+              <div class="related-grid">
+                {relatedArticles.map((rel) => (
+                  <a href={rel.href} class="ed-card related-card">
+                    <span class="tag tag--blue">{rel.categoryLabel}</span>
+                    <h3>{rel.title}</h3>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )
+        }
+      </div>
+
+      <aside class="article-sidebar" aria-label="文章目录与工具入口">
+        {
+          tocHeadings.length > 0 && (
+            <div class="sidebar-box toc-box">
+              <p class="sidebar-title mono">CONTENTS · 文章目录</p>
+              <ul class="toc-list">
+                {tocHeadings.map((h) => (
+                  <li class={`toc-depth-${h.depth}`}>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+
+        <div class="sidebar-box tool-box">
+          <p class="sidebar-title mono">BUYER TOOLS · 决策工具</p>
+          <p class="tool-box__desc">把你看到的套餐报价填入计算器，直接核对每GB真实成本与年化支出。</p>
+          <div class="tool-box__links">
+            <a href="/tools/cost-calculator/" class="btn btn--primary btn--sm">套餐成本计算器</a>
+            <a href="/tools/package-comparator/" class="btn btn--outline btn--sm">多套餐比较器</a>
+            <a href="/purchase-checklist/" class="btn btn--orange btn--sm">购买前8项自检</a>
+          </div>
+        </div>
+
+        <div class="sidebar-box">
+          <p class="sidebar-title mono">TOP 5 · 综合推荐榜</p>
+          <ul class="sidebar-brand-list">
+            {
+              top5Brands.map((b) => (
+                <li>
+                  <a href={`/provider-library/${b.slug}/`}>
+                    <span class="mono" style="color:var(--orange-deep);font-weight:700;">#{b.rank}</span> {b.name}
+                  </a>
+                  <span class="mono sidebar-code">{b.couponCode}</span>
+                </li>
+              ))
+            }
+          </ul>
+          <a href="/provider-library/" class="ed-more" style="display:inline-block;margin-top:10px;">查看全部 11 家测评 →</a>
+        </div>
+
+        <div class="sidebar-box">
+          <p class="sidebar-title mono">SECTION · 所属栏目</p>
+          <p class="sidebar-sec-title">{secMeta.title}</p>
+          <p class="sidebar-sec-desc">{secMeta.intro}</p>
+          <a href={`/${section}/`} class="ed-more">浏览本栏目全部指南 →</a>
+        </div>
+      </aside>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .article-hero {
+    background: var(--paper-elevated);
+    border-bottom: 1.5px solid var(--border);
+    padding-block: clamp(28px, 4vw, 52px);
+  }
+
+  .article-hero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: clamp(24px, 3.5vw, 44px);
+    align-items: start;
+  }
+
+  .article-hero__main,
+  .article-hero__aside {
+    min-width: 0;
+  }
+
+  .hero-pick-card {
+    background: var(--paper-card);
+    border: 1.5px solid var(--ink);
+    border-top: 4px solid var(--orange);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    box-shadow: var(--shadow-editorial);
+  }
+
+  .hero-pick-card__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--blue);
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .hero-pick-card__head a {
+    text-decoration: none;
+    color: var(--orange-deep);
+    white-space: nowrap;
+  }
+
+  .hero-pick-card__sub {
+    font-size: 0.82rem;
+    color: var(--ink-secondary);
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  .hero-pick-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+  }
+
+  .hero-pick-item {
+    padding: 11px 12px;
+    background: var(--paper-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .hero-pick-item__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+
+  .hero-pick-name {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .hero-pick-name:hover {
+    color: var(--blue);
+  }
+
+  .pick-rank {
+    color: var(--orange-deep);
+  }
+
+  .hero-pick-note {
+    font-size: 0.78rem;
+    color: var(--ink-secondary);
+    line-height: 1.45;
+    margin: 0 0 8px;
+  }
+
+  .hero-pick-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pick-link {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--blue);
+    text-decoration: none;
+  }
+
+  .pick-link:hover {
+    text-decoration: underline;
+  }
+
+  .hero-pick-card__foot {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .sidebar-brand-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 0.86rem;
+  }
+
+  .sidebar-brand-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--border);
+  }
+
+  .sidebar-brand-list li:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .sidebar-brand-list a {
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .sidebar-brand-list a:hover {
+    color: var(--blue);
+  }
+
+  .sidebar-code {
+    font-size: 0.75rem;
+    color: var(--blue-dark);
+    background: var(--blue-soft);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+
+  .article-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .meta-item {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .article-hero__title {
+    max-width: 26ch;
+    margin-bottom: 14px;
+  }
+
+  .article-hero__lead {
+    font-size: 1.08rem;
+    color: var(--ink-secondary);
+    max-width: 72ch;
+    margin-bottom: 22px;
+  }
+
+  .summary-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: var(--radius-sm);
+    padding: 18px 20px;
+    max-width: 78ch;
+  }
+
+  .summary-card__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--blue);
+    margin-bottom: 10px;
+  }
+
+  .summary-card ul {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  .summary-card li {
+    font-size: 0.94rem;
+    margin-bottom: 6px;
+  }
+
+  .article-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: clamp(28px, 4vw, 52px);
+    padding-block: clamp(32px, 5vw, 60px);
+    align-items: start;
+  }
+
+  .article-main {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .article-sidebar {
+    position: sticky;
+    top: 112px;
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .sidebar-box {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+  }
+
+  .sidebar-title {
+    font-size: 0.74rem;
+    letter-spacing: 0.1em;
+    color: var(--orange-deep);
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 7px;
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+
+  .toc-list a {
+    font-size: 0.86rem;
+    color: var(--ink-secondary);
+    text-decoration: none;
+    line-height: 1.4;
+    display: block;
+  }
+
+  .toc-list a:hover {
+    color: var(--blue);
+  }
+
+  .toc-depth-3 {
+    padding-left: 12px;
+    border-left: 1px solid var(--border);
+  }
+
+  .tool-box__desc,
+  .sidebar-sec-desc {
+    font-size: 0.86rem;
+    color: var(--ink-secondary);
+    margin-bottom: 12px;
+  }
+
+  .tool-box__links {
+    display: grid;
+    gap: 8px;
+  }
+
+  .sidebar-sec-title {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 6px;
+  }
+
+  .article-faq {
+    margin-top: 44px;
+    padding-top: 28px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .faq-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .faq-item {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+  }
+
+  .faq-item summary {
+    cursor: pointer;
+    font-weight: 700;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    list-style: none;
+  }
+
+  .faq-q-num {
+    color: var(--orange-deep);
+    font-size: 0.84rem;
+  }
+
+  .faq-item p {
+    margin: 10px 0 0;
+    font-size: 0.94rem;
+    color: var(--ink-secondary);
+  }
+
+  .article-disclosure {
+    margin-top: 32px;
+  }
+
+  .related-block {
+    margin-top: 44px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .related-card {
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .related-card h3 {
+    font-size: 1.02rem;
+    margin: 0;
+  }
+
+  @media (max-width: 980px) {
+    .article-hero__grid,
+    .article-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .article-sidebar {
+      position: static;
+    }
+  }
+</style>

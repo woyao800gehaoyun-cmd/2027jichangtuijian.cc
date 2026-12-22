@@ -1,0 +1,40 @@
+{
+  "name": "2027jichangtuijian-cc",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "机场选购研究所 (AIRPORT BUYER'S GUIDE 2027) — 2027年度机场选购决策、套餐比较、线路知识、品牌研究与客户端使用指南",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build && npx pagefind --site dist",
+    "preview": "astro preview",
+    "astro": "astro",
+    "check": "astro check",
+    "audit:seo": "node scripts/seo-audit.mjs",
+    "audit:keywords": "node scripts/keyword-audit.mjs",
+    "audit:brands": "node scripts/brand-audit.mjs",
+    "audit:calc": "node scripts/price-calc-test.mjs",
+    "audit:affiliate": "node scripts/affiliate-link-test.mjs",
+    "audit:links": "node scripts/internal-links-test.mjs",
+    "audit:words": "node scripts/word-count-audit.mjs",
+    "audit:all": "npm run audit:calc && npm run audit:brands && npm run audit:words && npm run audit:seo && npm run audit:keywords && npm run audit:affiliate && npm run audit:links",
+    "indexnow:dry": "node scripts/indexnow-submit.mjs",
+    "indexnow:submit": "node -e \"process.env.INDEXNOW_EXECUTE='true'; import('./scripts/indexnow-submit.mjs')\""
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.0.0",
+    "@astrojs/rss": "^4.0.11",
+    "@astrojs/sitemap": "^3.3.0",
+    "astro": "^5.5.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "pagefind": "^1.3.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

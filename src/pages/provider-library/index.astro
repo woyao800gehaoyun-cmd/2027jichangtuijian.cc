@@ -1,0 +1,194 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { BRANDS } from '../../data/brands';
+import { BRAND_PACKAGES } from '../../data/packages';
+import { SECTION_META, SITE } from '../../data/site';
+import { buildBreadcrumbJsonLd, buildItemListJsonLd } from '../../utils/seo';
+
+const meta = SECTION_META['provider-library'];
+const breadcrumb = buildBreadcrumbJsonLd([
+  { name: '首页', url: '/' },
+  { name: meta.title, url: '/provider-library/' },
+]);
+
+const itemList = buildItemListJsonLd(
+  '2027机场品牌资料库与综合实测排序',
+  BRANDS.map((b) => ({
+    name: `#${b.rank} ${b.name}`,
+    url: `/provider-library/${b.slug}/`,
+    description: b.rankingReason,
+  }))
+);
+---
+
+<BaseLayout
+  title={meta.seoTitle}
+  description={meta.description}
+  canonicalPath="/provider-library/"
+  jsonLd={[breadcrumb, itemList]}
+>
+  <section class="sec-hero">
+    <div class="container">
+      <nav aria-label="面包屑导航">
+        <ol class="breadcrumb">
+          <li><a href="/">首页</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">{meta.title}</li>
+        </ol>
+      </nav>
+      <div class="sec-hero__eyebrow">
+        <span class="ed-num">{meta.index}</span>
+        <span class="mono" style="color:var(--blue);font-size:0.8rem;font-weight:700;">{meta.enTitle}</span>
+      </div>
+      <h1>{meta.title}（2027综合排序与深度测评）</h1>
+      <p class="sec-hero__intro">
+        本站已完整核实收录 11 家品牌的打折前原始套餐、官方优惠码与经确认注册入口。排序严格从消费者真实长期使用出发：前五名依次为 <strong>#1 光年梯、#2 极连云、#3 快狸、#4 边缘节点、#5 速界</strong>（重点考察长期稳定性、线路冗余、晚高峰速度与客服处理效率，而非只看低价），第 6 至第 11 位作为补充对比样本随机排序展示。
+      </p>
+      <div class="disclosure-box">
+        <strong>商业关系披露：</strong>
+        {SITE.disclosureShort}
+      </div>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="container">
+      <div class="brand-grid">
+        {
+          BRANDS.map((brand) => {
+            const pkgs = BRAND_PACKAGES.filter((p) => p.brandSlug === brand.slug);
+            const minMonthly = pkgs
+              .filter((p) => p.cycle === 'monthly')
+              .sort((a, b) => a.priceCny - b.priceCny)[0];
+            return (
+              <article class={`ed-card brand-card ${brand.rank <= 2 ? 'brand-card--top' : ''}`}>
+                <div class="brand-card__head">
+                  <span class="mono brand-code">{brand.code}</span>
+                  <span class={`tag ${brand.rank <= 2 ? 'tag--orange' : brand.rank <= 5 ? 'tag--blue' : 'tag--gray'}`}>
+                    {brand.rankBadge}
+                  </span>
+                </div>
+                <h2>
+                  <a href={`/provider-library/${brand.slug}/`}>
+                    #{brand.rank} {brand.name}
+                  </a>
+                </h2>
+                <p class="brand-card__pos">{brand.positioning}</p>
+                <dl class="brand-mini-dl">
+                  <div>
+                    <dt>主推与起步原价</dt>
+                    <dd>
+                      {minMonthly && <strong>月付 ¥{minMonthly.priceCny}/{minMonthly.trafficGb}G 起</strong>} · {brand.featuredPlanNote}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>官方优惠码</dt>
+                    <dd class="mono"><span class="tag tag--blue">{brand.couponCode}</span></dd>
+                  </div>
+                  <div>
+                    <dt>为什么排在第 {brand.rank} 位</dt>
+                    <dd>{brand.rankingReason}</dd>
+                  </div>
+                </dl>
+                <div class="brand-card__actions">
+                  <a href={`/provider-library/${brand.slug}/`} class="btn btn--primary btn--sm">阅读5000字深度测评</a>
+                  <a
+                    href={brand.affiliateUrl}
+                    target="_blank"
+                    rel="nofollow sponsored noopener"
+                    class="btn btn--orange btn--sm"
+                    data-affiliate-link="true"
+                  >
+                    官网注册
+                  </a>
+                </div>
+              </article>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .sec-hero {
+    background: var(--paper-elevated);
+    border-bottom: 2px solid var(--ink);
+    padding-block: clamp(28px, 4.5vw, 56px);
+  }
+  .sec-hero__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sec-hero__intro {
+    max-width: 76ch;
+    color: var(--ink-secondary);
+    margin-bottom: 18px;
+  }
+  .brand-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 18px;
+  }
+  .brand-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .brand-card--top {
+    border-top: 4px solid var(--orange);
+  }
+  .brand-card__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-code {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--orange-deep);
+  }
+  .brand-card h2 {
+    margin: 0;
+    font-size: 1.38rem;
+  }
+  .brand-card h2 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .brand-card h2 a:hover {
+    color: var(--blue);
+  }
+  .brand-card__pos {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--ink-secondary);
+  }
+  .brand-mini-dl {
+    margin: 6px 0;
+    display: grid;
+    gap: 8px;
+    font-size: 0.85rem;
+  }
+  .brand-mini-dl dt {
+    font-weight: 700;
+    color: var(--blue-dark);
+    font-size: 0.78rem;
+  }
+  .brand-mini-dl dd {
+    margin: 2px 0 0;
+    color: var(--ink-secondary);
+    line-height: 1.55;
+  }
+  .brand-card__actions {
+    margin-top: auto;
+    padding-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>

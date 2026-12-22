@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PurchaseChecklist from '../../components/PurchaseChecklist.astro';
+import { SECTION_META } from '../../data/site';
+import { buildBreadcrumbJsonLd } from '../../utils/seo';
+
+const meta = SECTION_META['purchase-checklist'];
+const breadcrumb = buildBreadcrumbJsonLd([
+  { name: '首页', url: '/' },
+  { name: meta.title, url: '/purchase-checklist/' },
+]);
+---
+
+<BaseLayout
+  title={meta.seoTitle}
+  description={meta.description}
+  canonicalPath="/purchase-checklist/"
+  jsonLd={[breadcrumb]}
+>
+  <section class="tool-hero">
+    <div class="container">
+      <nav aria-label="面包屑导航">
+        <ol class="breadcrumb">
+          <li><a href="/">首页</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">{meta.title}</li>
+        </ol>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <span class="ed-num">{meta.index}</span>
+        <span class="mono" style="color:var(--blue);font-size:0.8rem;font-weight:700;">{meta.enTitle}</span>
+      </div>
+      <h1>{meta.title}</h1>
+      <p style="max-width:70ch;color:var(--ink-secondary);">{meta.intro}</p>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="container">
+      <PurchaseChecklist compact={false} />
+
+      <div class="checklist-guides">
+        <h2>每一项检查背后的深入解析</h2>
+        <div class="guide-cards">
+          <a href="/buying-guide/purchase-precautions-pitfalls/" class="ed-card">
+            <h3>购买注意事项与避坑清单</h3>
+            <p>逐条拆解虚假专线宣传、节点倍率陷阱与低价引流套餐的常见套路。</p>
+          </a>
+          <a href="/price-guide/coupon-and-renewal-rules/" class="ed-card">
+            <h3>优惠码与续费价格规则</h3>
+            <p>为什么很多首月优惠码在次月续费时会自动恢复原价？下单前这样核实。</p>
+          </a>
+          <a href="/troubleshooting/refund-and-support-standards/" class="ed-card">
+            <h3>退款条款与客服响应标准</h3>
+            <p>了解虚拟订阅服务的常见退款边界，以及如何通过小额月付控制试错成本。</p>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tool-hero {
+    background: var(--paper-elevated);
+    border-bottom: 2px solid var(--ink);
+    padding-block: clamp(28px, 4vw, 52px);
+  }
+  .checklist-guides {
+    margin-top: 40px;
+  }
+  .guide-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+  }
+  .guide-cards a {
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .guide-cards h3 {
+    font-size: 1.08rem;
+    margin-bottom: 6px;
+  }
+  .guide-cards p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--ink-secondary);
+  }
+</style>

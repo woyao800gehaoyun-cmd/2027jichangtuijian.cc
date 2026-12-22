@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PackageComparator from '../../../components/PackageComparator.astro';
+import { SITE } from '../../../data/site';
+import { buildBreadcrumbJsonLd } from '../../../utils/seo';
+
+const breadcrumb = buildBreadcrumbJsonLd([
+  { name: '首页', url: '/' },
+  { name: '套餐价格比较', url: '/price-guide/' },
+  { name: '套餐选择比较器', url: '/tools/package-comparator/' },
+]);
+---
+
+<BaseLayout
+  title={`机场套餐选择比较器｜多品牌参数对照与自定义报价横评 - ${SITE.brandZh}`}
+  description="支持多品牌、多套餐并排对比价格、流量、计费周期、优惠规则、设备限制、线路资料与退款条款，内置本地自定义报价比价工作台。"
+  canonicalPath="/tools/package-comparator/"
+  jsonLd={[breadcrumb]}
+>
+  <section class="tool-hero">
+    <div class="container">
+      <nav aria-label="面包屑导航">
+        <ol class="breadcrumb">
+          <li><a href="/">首页</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/price-guide/">套餐比较</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">套餐选择比较器</li>
+        </ol>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <span class="ed-num">T-02</span>
+        <span class="mono" style="color:var(--blue);font-size:0.8rem;font-weight:700;">PACKAGE COMPARATOR</span>
+      </div>
+      <h1>机场套餐选择比较器</h1>
+      <p style="max-width:72ch;color:var(--ink-secondary);">
+        在统一维度下对照价格、流量、计费周期、优惠规则、设备限制、线路资料与退款条款。上方展示本站 11 家建档品牌的核实状态，下方支持录入你手头的实时报价进行本地横评。
+      </p>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="container">
+      <PackageComparator showCustomWorkbench={true} />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tool-hero {
+    background: var(--paper-elevated);
+    border-bottom: 2px solid var(--ink);
+    padding-block: clamp(28px, 4vw, 52px);
+  }
+</style>

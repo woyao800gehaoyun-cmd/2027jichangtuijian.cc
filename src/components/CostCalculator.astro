@@ -1,0 +1,540 @@
+---
+import { CALCULATOR_PRESETS } from '../data/packages';
+
+interface Props {
+  compact?: boolean;
+  instanceId?: string;
+}
+
+const { compact = false, instanceId = 'cost-calc' } = Astro.props;
+---
+
+<div class={`calc-widget ${compact ? 'calc-widget--compact' : ''}`} data-cost-calculator={instanceId}>
+  <div class="calc-presets">
+    <span class="calc-presets__label mono">一键代入已核实原价方案（结算输入对应优惠码可享实时折扣）：</span>
+    <div class="calc-presets__btns">
+      {
+        CALCULATOR_PRESETS.map((p) => (
+          <button
+            type="button"
+            class="preset-chip"
+            data-preset={JSON.stringify(p)}
+          >
+            {p.label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="calc-layout">
+    <form class="calc-form" novalidate>
+      <div class="field-grid">
+        <label class="field">
+          <span>套餐名称（可选，用于加入对比）</span>
+          <input type="text" name="planLabel" value="方案 1" maxlength="32" placeholder="例如：A方案-月付100G" />
+        </label>
+
+        <label class="field">
+          <span>计费周期</span>
+          <select name="cycle">
+            <option value="monthly" selected>月付（1个月）</option>
+            <option value="quarterly">季付（3个月）</option>
+            <option value="semiannual">半年付（6个月）</option>
+            <option value="annual">年付（12个月）</option>
+            <option value="one_time">不限时按量套餐</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>周期标价（人民币元）</span>
+          <input type="number" name="priceCny" value="20" min="0" max="99999" step="any" inputmode="decimal" />
+        </label>
+
+        <label class="field">
+          <span data-traffic-label>每月流量（GB）</span>
+          <input type="number" name="trafficGb" value="150" min="1" max="100000" step="any" inputmode="numeric" />
+        </label>
+
+        <label class="field">
+          <span>节点平均倍率（1 = 无倍率）</span>
+          <input type="number" name="multiplier" value="1" min="0.1" max="10" step="0.1" inputmode="decimal" />
+        </label>
+
+        <label class="field">
+          <span>优惠折扣（1 = 无折扣，0.8 = 八折）</span>
+          <input type="number" name="discountRate" value="1" min="0.1" max="1" step="0.05" inputmode="decimal" />
+        </label>
+
+        <label class="field field--months" hidden>
+          <span>预计使用月数（仅不限时套餐）</span>
+          <input type="number" name="estimatedMonths" value="6" min="1" max="60" step="1" inputmode="numeric" />
+        </label>
+      </div>
+
+      <div class="calc-actions">
+        <button type="button" class="btn btn--primary btn--sm" data-add-compare>加入下方多方案成本对比</button>
+        <button type="button" class="btn btn--outline btn--sm" data-reset-calc>重置默认参数</button>
+      </div>
+    </form>
+
+    <div class="calc-output" aria-live="polite">
+      <div class="metric-hero">
+        <span class="metric-label mono">UNIT COST · 每GB参考成本</span>
+        <strong class="metric-val mono" data-out="costPerGb">¥0.1333</strong>
+        <span class="metric-sub" data-out="effectiveTrafficNote">按 150 GB 有效流量折算（倍率 1x）</span>
+      </div>
+
+      <div class="metric-row">
+        <div class="metric-box">
+          <span class="metric-label">月均支出</span>
+          <strong class="metric-num mono" data-out="monthlyCost">¥20.00</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">年化支出</span>
+          <strong class="metric-num mono" data-out="annualizedCost">¥240.00</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">折后实付</span>
+          <strong class="metric-num mono" data-out="effectivePrice">¥20.00</strong>
+        </div>
+      </div>
+
+      <p class="calc-hint">
+        提示：仅在浏览器本地运算，不上传任何输入。若某服务商专线节点为 2x 倍率，请将“节点平均倍率”调为 2，即可看到真实单位流量成本翻倍后的结果。
+      </p>
+    </div>
+  </div>
+
+  <div class="compare-panel" data-compare-panel>
+    <div class="compare-panel__head">
+      <h3>多套餐成本横向对比图</h3>
+      <button type="button" class="btn btn--outline btn--sm" data-clear-compare>清空对比列表</button>
+    </div>
+    <div class="compare-bars" data-compare-bars></div>
+    <div class="table-wrap">
+      <table class="ed-table">
+        <thead>
+          <tr>
+            <th>方案名称</th>
+            <th>周期</th>
+            <th>折后实付</th>
+            <th>有效总流量</th>
+            <th>每GB参考成本</th>
+            <th>月均支出</th>
+            <th>年化支出</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody data-compare-tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<style>
+  .calc-widget {
+    background: var(--paper-card);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-md);
+    padding: clamp(18px, 3vw, 28px);
+    box-shadow: var(--shadow-editorial);
+  }
+
+  .calc-presets {
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .calc-presets__label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+  }
+
+  .calc-presets__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .preset-chip {
+    background: var(--paper-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 11px;
+    font-size: 0.82rem;
+    font-family: var(--font-sans);
+    color: var(--blue-dark);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .preset-chip:hover {
+    background: var(--blue-soft);
+    border-color: var(--blue);
+  }
+
+  .calc-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.94rem;
+  }
+
+  .field input:focus,
+  .field select:focus {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+    border-color: var(--blue);
+  }
+
+  .calc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .calc-output {
+    background: var(--paper-elevated);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--blue);
+    border-radius: var(--radius-sm);
+    padding: 18px;
+  }
+
+  .metric-hero {
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--border);
+    margin-bottom: 14px;
+  }
+
+  .metric-label {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .metric-val {
+    display: block;
+    font-size: clamp(1.75rem, 3vw, 2.3rem);
+    color: var(--orange-deep);
+    line-height: 1.2;
+    margin-block: 4px;
+  }
+
+  .metric-sub {
+    font-size: 0.82rem;
+    color: var(--ink-secondary);
+  }
+
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .metric-box {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+  }
+
+  .metric-num {
+    display: block;
+    font-size: 1.05rem;
+    color: var(--blue-dark);
+    margin-top: 3px;
+  }
+
+  .calc-hint {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    margin: 0;
+    line-height: 1.55;
+  }
+
+  .compare-panel {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1.5px solid var(--border);
+  }
+
+  .compare-panel__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .compare-panel__head h3 {
+    margin: 0;
+    font-size: 1.08rem;
+  }
+
+  .compare-bars {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  :global(.cbar-item) {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) 96px;
+    gap: 10px;
+    align-items: center;
+    font-size: 0.85rem;
+  }
+
+  :global(.cbar-track) {
+    height: 14px;
+    background: var(--gray);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  :global(.cbar-fill) {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--orange));
+    border-radius: 3px;
+    transition: width 0.3s ease;
+  }
+
+  :global(.cbar-val) {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-align: right;
+    color: var(--ink);
+  }
+
+  @media (max-width: 860px) {
+    .calc-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .field-grid {
+      grid-template-columns: 1fr;
+    }
+    .metric-row {
+      grid-template-columns: 1fr;
+    }
+    :global(.cbar-item) {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    :global(.cbar-val) {
+      text-align: left;
+    }
+  }
+</style>
+
+<script>
+  import { calculatePlanCost, CYCLE_LABELS, type BillingCycle } from '../utils/calculator';
+
+  interface ComparedPlan {
+    id: string;
+    label: string;
+    cycle: BillingCycle;
+    effectivePrice: number;
+    effectiveTrafficGb: number;
+    costPerGb: number;
+    monthlyCost: number;
+    annualizedCost: number;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-cost-calculator]').forEach((root) => {
+    const form = root.querySelector<HTMLFormElement>('.calc-form');
+    if (!form) return;
+
+    const labelInput = form.querySelector<HTMLInputElement>('input[name="planLabel"]')!;
+    const cycleSelect = form.querySelector<HTMLSelectElement>('select[name="cycle"]')!;
+    const priceInput = form.querySelector<HTMLInputElement>('input[name="priceCny"]')!;
+    const trafficInput = form.querySelector<HTMLInputElement>('input[name="trafficGb"]')!;
+    const multInput = form.querySelector<HTMLInputElement>('input[name="multiplier"]')!;
+    const discInput = form.querySelector<HTMLInputElement>('input[name="discountRate"]')!;
+    const monthsWrap = form.querySelector<HTMLElement>('.field--months')!;
+    const monthsInput = form.querySelector<HTMLInputElement>('input[name="estimatedMonths"]')!;
+    const trafficLabel = form.querySelector<HTMLElement>('[data-traffic-label]')!;
+
+    const outCostPerGb = root.querySelector<HTMLElement>('[data-out="costPerGb"]')!;
+    const outMonthly = root.querySelector<HTMLElement>('[data-out="monthlyCost"]')!;
+    const outAnnual = root.querySelector<HTMLElement>('[data-out="annualizedCost"]')!;
+    const outEffective = root.querySelector<HTMLElement>('[data-out="effectivePrice"]')!;
+    const outNote = root.querySelector<HTMLElement>('[data-out="effectiveTrafficNote"]')!;
+    const barsEl = root.querySelector<HTMLElement>('[data-compare-bars]')!;
+    const tbodyEl = root.querySelector<HTMLElement>('[data-compare-tbody]')!;
+
+    let compared: ComparedPlan[] = [
+      (() => {
+        const r = calculatePlanCost({ priceCny: 15, trafficGb: 100, cycle: 'monthly' });
+        return { id: 'seed-1', label: '示例A：15元/100GB月付', cycle: 'monthly', ...r };
+      })(),
+      (() => {
+        const r = calculatePlanCost({ priceCny: 25, trafficGb: 200, cycle: 'monthly' });
+        return { id: 'seed-2', label: '示例B：25元/200GB月付', cycle: 'monthly', ...r };
+      })(),
+      (() => {
+        const r = calculatePlanCost({ priceCny: 240, trafficGb: 150, cycle: 'annual', discountRate: 0.9 });
+        return { id: 'seed-3', label: '示例C：240元年付9折', cycle: 'annual', ...r };
+      })(),
+    ];
+
+    function getCurrentResult() {
+      const cycle = cycleSelect.value as BillingCycle;
+      const isOneTime = cycle === 'one_time';
+      monthsWrap.hidden = !isOneTime;
+      trafficLabel.textContent = isOneTime ? '套餐总流量（GB）' : '每月流量（GB）';
+
+      return calculatePlanCost({
+        priceCny: Number(priceInput.value),
+        trafficGb: Number(trafficInput.value),
+        cycle,
+        multiplier: Number(multInput.value),
+        discountRate: Number(discInput.value),
+        estimatedMonths: Number(monthsInput.value),
+      });
+    }
+
+    function renderCurrent() {
+      const r = getCurrentResult();
+      const mult = Number(multInput.value) || 1;
+      outCostPerGb.textContent = `¥${r.costPerGb.toFixed(4)} / GB`;
+      outMonthly.textContent = `¥${r.monthlyCost.toFixed(2)}`;
+      outAnnual.textContent = `¥${r.annualizedCost.toFixed(2)}`;
+      outEffective.textContent = `¥${r.effectivePrice.toFixed(2)}`;
+      outNote.textContent = `按 ${r.effectiveTrafficGb} GB 有效总流量折算（${r.cycleMonths}个月周期，倍率 ${mult}x）`;
+    }
+
+    function renderCompare() {
+      if (!compared.length) {
+        barsEl.innerHTML = '<p class="calc-hint">暂无对比方案，可点击上方“加入下方多方案成本对比”添加。</p>';
+        tbodyEl.innerHTML = '';
+        return;
+      }
+      const maxPerGb = Math.max(...compared.map((c) => c.costPerGb), 0.01);
+      barsEl.innerHTML = compared
+        .map((item) => {
+          const pct = Math.max(8, Math.round((item.costPerGb / maxPerGb) * 100));
+          return `
+            <div class="cbar-item">
+              <span title="${item.label}">${item.label}</span>
+              <div class="cbar-track"><div class="cbar-fill" style="width:${pct}%"></div></div>
+              <span class="cbar-val">¥${item.costPerGb.toFixed(4)}/GB</span>
+            </div>
+          `;
+        })
+        .join('');
+
+      tbodyEl.innerHTML = compared
+        .map(
+          (item) => `
+          <tr>
+            <td><strong>${item.label}</strong></td>
+            <td>${CYCLE_LABELS[item.cycle]}</td>
+            <td class="mono">¥${item.effectivePrice.toFixed(2)}</td>
+            <td class="mono">${item.effectiveTrafficGb} GB</td>
+            <td class="mono"><strong>¥${item.costPerGb.toFixed(4)}</strong></td>
+            <td class="mono">¥${item.monthlyCost.toFixed(2)}/月</td>
+            <td class="mono">¥${item.annualizedCost.toFixed(2)}/年</td>
+            <td><button type="button" class="btn btn--outline btn--sm" data-del-id="${item.id}">移除</button></td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    form.addEventListener('input', renderCurrent);
+    form.addEventListener('change', renderCurrent);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = JSON.parse(btn.dataset.preset || '{}');
+        labelInput.value = p.label || '示例方案';
+        cycleSelect.value = p.cycle || 'monthly';
+        priceInput.value = String(p.priceCny ?? 20);
+        trafficInput.value = String(p.trafficGb ?? 100);
+        multInput.value = String(p.multiplier ?? 1);
+        discInput.value = String(p.discountRate ?? 1);
+        if (p.estimatedMonths) monthsInput.value = String(p.estimatedMonths);
+        renderCurrent();
+      });
+    });
+
+    root.querySelector('[data-add-compare]')?.addEventListener('click', () => {
+      const r = getCurrentResult();
+      const label = labelInput.value.trim() || `方案 ${compared.length + 1}`;
+      compared.push({
+        id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label,
+        cycle: cycleSelect.value as BillingCycle,
+        ...r,
+      });
+      renderCompare();
+    });
+
+    root.querySelector('[data-reset-calc]')?.addEventListener('click', () => {
+      labelInput.value = '方案 1';
+      cycleSelect.value = 'monthly';
+      priceInput.value = '20';
+      trafficInput.value = '150';
+      multInput.value = '1';
+      discInput.value = '1';
+      monthsInput.value = '6';
+      renderCurrent();
+    });
+
+    root.querySelector('[data-clear-compare]')?.addEventListener('click', () => {
+      compared = [];
+      renderCompare();
+    });
+
+    tbodyEl.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      const delId = target.getAttribute('data-del-id');
+      if (delId) {
+        compared = compared.filter((item) => item.id !== delId);
+        renderCompare();
+      }
+    });
+
+    renderCurrent();
+    renderCompare();
+  });
+</script>

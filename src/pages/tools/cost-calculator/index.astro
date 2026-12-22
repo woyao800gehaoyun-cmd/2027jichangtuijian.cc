@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CostCalculator from '../../../components/CostCalculator.astro';
+import { SITE } from '../../../data/site';
+import { buildBreadcrumbJsonLd } from '../../../utils/seo';
+
+const breadcrumb = buildBreadcrumbJsonLd([
+  { name: '首页', url: '/' },
+  { name: '套餐价格比较', url: '/price-guide/' },
+  { name: '套餐成本计算器', url: '/tools/cost-calculator/' },
+]);
+---
+
+<BaseLayout
+  title={`机场套餐成本计算器｜每GB参考成本、月均支出与年化核算 - ${SITE.brandZh}`}
+  description="免费本地交互式机场套餐成本计算器，输入价格、流量、计费周期、节点倍率与优惠折扣，即时输出每GB参考成本、月均支出、年化支出与多方案柱状对比图。"
+  canonicalPath="/tools/cost-calculator/"
+  jsonLd={[breadcrumb]}
+>
+  <section class="tool-hero">
+    <div class="container">
+      <nav aria-label="面包屑导航">
+        <ol class="breadcrumb">
+          <li><a href="/">首页</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/price-guide/">套餐比较</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">套餐成本计算器</li>
+        </ol>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <span class="ed-num">T-01</span>
+        <span class="mono" style="color:var(--blue);font-size:0.8rem;font-weight:700;">COST CALCULATOR</span>
+      </div>
+      <h1>机场套餐成本计算器</h1>
+      <p style="max-width:72ch;color:var(--ink-secondary);">
+        输入任意机场套餐的价格、流量、计费周期与节点平均倍率，一键换算出真实每GB参考成本、月均支出和年化开销，并支持添加多个方案生成直观对比图。
+      </p>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="container">
+      <CostCalculator compact={false} instanceId="page-calc" />
+
+      <div class="formula-box">
+        <h2>核算公式说明</h2>
+        <ul>
+          <li><strong>折后实付</strong> = 周期标价 × 优惠折扣（无折扣取 1）。</li>
+          <li><strong>有效可用总流量</strong> = (周期内名义总流量) ÷ 节点平均倍率。例如标称 200GB 但常用专线节点为 2x 倍率，实际有效流量仅 100GB。</li>
+          <li><strong>每GB参考成本</strong> = 折后实付 ÷ 有效可用总流量。</li>
+          <li><strong>月均支出与年化支出</strong>：月付/季付/半年付/年付按 1/3/6/12 个月均摊；不限时套餐按你设定的“预计使用月数”折算月均与年化参考值。</li>
+        </ul>
+        <p style="margin:0;">
+          想深入了解倍率与隐性成本？推荐阅读<a href="/price-guide/per-gb-cost-analysis/">《机场每GB流量成本怎么算》</a>或前往<a href="/tools/package-comparator/">套餐选择比较器</a>进行多维参数对比。
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tool-hero {
+    background: var(--paper-elevated);
+    border-bottom: 2px solid var(--ink);
+    padding-block: clamp(28px, 4vw, 52px);
+  }
+  .formula-box {
+    margin-top: 32px;
+    background: var(--paper-elevated);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    padding: 20px 24px;
+    border-radius: var(--radius-sm);
+  }
+  .formula-box ul {
+    padding-left: 1.25rem;
+  }
+  .formula-box li {
+    margin-bottom: 6px;
+    font-size: 0.94rem;
+    color: var(--ink-secondary);
+  }
+</style>

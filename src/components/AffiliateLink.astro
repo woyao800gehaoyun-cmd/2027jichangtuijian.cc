@@ -1,0 +1,74 @@
+---
+interface Props {
+  brandName: string;
+  url: string | null;
+  label?: string;
+  compact?: boolean;
+}
+
+const { brandName, url, label = '前往官方注册入口', compact = false } = Astro.props;
+---
+
+<div class={`affiliate-wrap ${compact ? 'affiliate-wrap--compact' : ''}`}>
+  {
+    url ? (
+      <>
+        <a
+          href={url}
+          target="_blank"
+          rel="nofollow sponsored noopener"
+          class="btn btn--primary btn--sm affiliate-cta"
+          data-affiliate-link="true"
+        >
+          {label}
+        </a>
+        <p class="affiliate-note">
+          推广关系说明：上方为 {brandName} 经核实的外部注册入口（含推广参数），本站可能获得佣金，但不影响资料核实与客观评价。
+        </p>
+      </>
+    ) : (
+      <div class="affiliate-pending" role="status">
+        <span class="tag tag--orange">注册入口待核实</span>
+        <span class="affiliate-pending__text">
+          根据本站编辑原则，未收录未经确认的 {brandName} 注册链接，核实官方入口后将附带 <code>nofollow sponsored</code> 与推广披露上线。
+        </span>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .affiliate-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .affiliate-note {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .affiliate-pending {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--paper-elevated);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .affiliate-pending__text {
+    font-size: 0.82rem;
+    color: var(--ink-secondary);
+    line-height: 1.5;
+  }
+
+  .affiliate-wrap--compact .affiliate-pending {
+    padding: 6px 10px;
+  }
+</style>

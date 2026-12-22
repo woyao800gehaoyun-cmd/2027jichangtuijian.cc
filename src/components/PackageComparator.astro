@@ -1,0 +1,387 @@
+---
+import { BRAND_PACKAGES } from '../data/packages';
+import { BRANDS } from '../data/brands';
+import { calculatePlanCost } from '../utils/calculator';
+
+interface Props {
+  showCustomWorkbench?: boolean;
+  defaultFeaturedOnly?: boolean;
+}
+
+const { showCustomWorkbench = true, defaultFeaturedOnly = false } = Astro.props;
+---
+
+<div class="comparator-shell" data-package-comparator>
+  <div class="comparator-head">
+    <div>
+      <span class="ed-kicker">PACKAGE COMPARATOR · 11家品牌 57 套核实原价横向对照</span>
+      <h3>按综合排名、计费周期与每GB真实成本对比</h3>
+    </div>
+    <div class="comparator-filters">
+      <label class="filter-inline">
+        <span>品牌：</span>
+        <select data-filter-brand>
+          <option value="all">全部 11 家品牌（按排名）</option>
+          {BRANDS.map((b) => <option value={b.slug}>#{b.rank} {b.name}（码：{b.couponCode}）</option>)}
+        </select>
+      </label>
+      <label class="filter-inline">
+        <span>周期：</span>
+        <select data-filter-cycle>
+          <option value="all" selected={!defaultFeaturedOnly}>全部套餐（57款）</option>
+          <option value="featured" selected={defaultFeaturedOnly}>仅看各品牌主推/核心档</option>
+          <option value="monthly">仅月付套餐</option>
+          <option value="annual">仅限时年付套餐</option>
+          <option value="one_time">仅不限时按量套餐</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="ed-table" data-archive-table>
+      <thead>
+        <tr>
+          <th>排名 / 品牌</th>
+          <th>套餐名称</th>
+          <th>原价 / 流量 / 周期</th>
+          <th>原价每GB成本</th>
+          <th>优惠码</th>
+          <th>线路与稳定定位</th>
+          <th>官方入口</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          BRAND_PACKAGES.map((pkg) => {
+            const calc = calculatePlanCost({
+              priceCny: pkg.priceCny,
+              trafficGb: pkg.trafficGb,
+              cycle: pkg.cycle,
+              estimatedMonths: 6,
+            });
+            const brand = BRANDS.find((b) => b.slug === pkg.brandSlug)!;
+            const hiddenInitially = defaultFeaturedOnly && !pkg.isFeaturedPlan;
+            return (
+              <tr
+                data-brand-row={pkg.brandSlug}
+                data-cycle-row={pkg.cycle}
+                data-featured-row={pkg.isFeaturedPlan ? 'true' : 'false'}
+                hidden={hiddenInitially}
+              >
+                <td>
+                  <span class="mono" style="color:var(--orange-deep);font-weight:700;">#{pkg.rank}</span>{' '}
+                  <a href={`/provider-library/${pkg.brandSlug}/`} class="brand-cell-link">
+                    <strong>{pkg.brandName}</strong>
+                  </a>
+                </td>
+                <td>
+                  <strong>{pkg.planName}</strong>
+                  {pkg.isFeaturedPlan && <span class="tag tag--orange" style="margin-left:6px;">主推</span>}
+                </td>
+                <td class="mono">
+                  ¥{pkg.priceCny} / {pkg.trafficGb === 1024 ? '1TB' : `${pkg.trafficGb}GB`}<br />
+                  <span style="font-size:0.78rem;color:var(--ink-muted);">{pkg.cycleLabel}</span>
+                </td>
+                <td class="mono">
+                  <strong>¥{calc.costPerGb.toFixed(4)}/GB</strong><br />
+                  <span style="font-size:0.78rem;color:var(--ink-muted);">月均 ¥{calc.monthlyCost.toFixed(2)}</span>
+                </td>
+                <td class="mono">
+                  <span class="tag tag--blue">{pkg.couponCode}</span>
+                </td>
+                <td style="max-width:240px;font-size:0.84rem;color:var(--ink-secondary);">{pkg.routeSummary}</td>
+                <td>
+                  <a
+                    href={brand.affiliateUrl}
+                    target="_blank"
+                    rel="nofollow sponsored noopener"
+                    class="btn btn--primary btn--sm"
+                    data-affiliate-link="true"
+                  >
+                    官网直达
+                  </a>
+                </td>
+              </tr>
+            );
+          })
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p class="comparator-disclosure">
+    披露说明：上表均按各品牌打折前原始标价核算每 GB 成本，结账输入对应优惠码可享实时折扣；右侧“官网直达”为经核实的推广注册入口（标注 <code>rel="nofollow sponsored noopener"</code>），点击前往可能为本站带来佣金，但不影响本站独立核算与客观排序。
+  </p>
+
+  {
+    showCustomWorkbench && (
+      <div class="workbench">
+        <div class="workbench__head">
+          <div>
+            <span class="tag tag--blue">本地自助比价工作台</span>
+            <h4>录入折后实付价或其他候选方案，自动核算每GB成本并横向对比</h4>
+          </div>
+          <p class="workbench__note">
+            在上方查到优惠码实付价或其他备选服务商后，可直接在此录入做私有横向比价（数据仅保留在当前浏览器本地）。
+          </p>
+        </div>
+
+        <form class="wb-form" data-wb-form>
+          <input type="text" name="brandName" placeholder="品牌名（如：光年梯折后）" required />
+          <input type="text" name="planName" placeholder="套餐名（如：限时年付小包）" required />
+          <input type="number" name="priceCny" placeholder="实付价格（元）" min="0" step="any" required />
+          <input type="number" name="trafficGb" placeholder="流量（GB）" min="1" step="any" required />
+          <select name="cycle">
+            <option value="monthly">月付</option>
+            <option value="quarterly">季付</option>
+            <option value="semiannual">半年付</option>
+            <option value="annual">年付</option>
+            <option value="one_time">不限时</option>
+          </select>
+          <input type="text" name="couponRule" placeholder="优惠码/折扣说明" />
+          <input type="text" name="deviceLimit" placeholder="设备限制" />
+          <input type="text" name="routeSummary" placeholder="线路备注" />
+          <input type="text" name="refundPolicy" placeholder="退款/售后备注" />
+          <button type="submit" class="btn btn--primary btn--sm">添加到对比表</button>
+        </form>
+
+        <div class="table-wrap" data-wb-wrap hidden>
+          <table class="ed-table">
+            <thead>
+              <tr>
+                <th>品牌 / 套餐</th>
+                <th>价格与周期</th>
+                <th>每GB成本</th>
+                <th>月均支出</th>
+                <th>优惠规则</th>
+                <th>设备限制</th>
+                <th>线路资料</th>
+                <th>退款条款</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody data-wb-tbody></tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .comparator-shell {
+    background: var(--paper-card);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-md);
+    padding: clamp(18px, 3vw, 28px);
+  }
+
+  .comparator-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .comparator-head h3 {
+    margin: 0;
+  }
+
+  .comparator-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .filter-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .filter-inline select {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    font-family: var(--font-sans);
+  }
+
+  .brand-cell-link {
+    color: var(--blue-dark);
+    text-decoration: none;
+  }
+
+  .brand-cell-link:hover {
+    text-decoration: underline;
+  }
+
+  .comparator-disclosure {
+    margin: 14px 0 0;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    line-height: 1.55;
+  }
+
+  .workbench {
+    margin-top: 26px;
+    padding-top: 22px;
+    border-top: 1.5px dashed var(--border);
+  }
+
+  .workbench__head h4 {
+    margin: 8px 0 6px;
+    font-size: 1.08rem;
+  }
+
+  .workbench__note {
+    font-size: 0.86rem;
+    color: var(--ink-secondary);
+    margin-bottom: 16px;
+  }
+
+  .wb-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .wb-form input,
+  .wb-form select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+  }
+</style>
+
+<script>
+  import { calculatePlanCost, CYCLE_LABELS, type BillingCycle } from '../utils/calculator';
+
+  interface CustomEntry {
+    id: string;
+    brandName: string;
+    planName: string;
+    priceCny: number;
+    trafficGb: number;
+    cycle: BillingCycle;
+    couponRule: string;
+    deviceLimit: string;
+    routeSummary: string;
+    refundPolicy: string;
+  }
+
+  const STORAGE_KEY = 'abg_2027_custom_compare_v1';
+
+  document.querySelectorAll<HTMLElement>('[data-package-comparator]').forEach((root) => {
+    const brandSelect = root.querySelector<HTMLSelectElement>('[data-filter-brand]');
+    const cycleSelect = root.querySelector<HTMLSelectElement>('[data-filter-cycle]');
+    const rows = root.querySelectorAll<HTMLTableRowElement>('[data-brand-row]');
+
+    function applyFilters() {
+      const bVal = brandSelect?.value || 'all';
+      const cVal = cycleSelect?.value || 'all';
+      rows.forEach((tr) => {
+        const matchBrand = bVal === 'all' || tr.dataset.brandRow === bVal;
+        const matchCycle =
+          cVal === 'all'
+            ? true
+            : cVal === 'featured'
+              ? tr.dataset.featuredRow === 'true'
+              : tr.dataset.cycleRow === cVal;
+        tr.hidden = !(matchBrand && matchCycle);
+      });
+    }
+
+    brandSelect?.addEventListener('change', applyFilters);
+    cycleSelect?.addEventListener('change', applyFilters);
+
+    const form = root.querySelector<HTMLFormElement>('[data-wb-form]');
+    const wbWrap = root.querySelector<HTMLElement>('[data-wb-wrap]');
+    const wbTbody = root.querySelector<HTMLElement>('[data-wb-tbody]');
+    if (!form || !wbWrap || !wbTbody) return;
+
+    let items: CustomEntry[] = [];
+    try {
+      items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    } catch {
+      items = [];
+    }
+
+    function saveAndRender() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch {}
+
+      wbWrap!.hidden = items.length === 0;
+      wbTbody!.innerHTML = items
+        .map((item) => {
+          const calc = calculatePlanCost({
+            priceCny: item.priceCny,
+            trafficGb: item.trafficGb,
+            cycle: item.cycle,
+          });
+          return `
+            <tr>
+              <td><strong>${escapeHtml(item.brandName)}</strong><br/><span style="font-size:0.8rem;color:var(--ink-muted)">${escapeHtml(item.planName)}</span></td>
+              <td class="mono">¥${item.priceCny} / ${item.trafficGb}GB<br/>${CYCLE_LABELS[item.cycle]}</td>
+              <td class="mono"><strong>¥${calc.costPerGb.toFixed(4)}/GB</strong></td>
+              <td class="mono">¥${calc.monthlyCost.toFixed(2)}/月</td>
+              <td>${escapeHtml(item.couponRule || '未填')}</td>
+              <td>${escapeHtml(item.deviceLimit || '未填')}</td>
+              <td>${escapeHtml(item.routeSummary || '未填')}</td>
+              <td>${escapeHtml(item.refundPolicy || '未填')}</td>
+              <td><button type="button" class="btn btn--outline btn--sm" data-remove-wb="${item.id}">移除</button></td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      items.push({
+        id: `wb-${Date.now()}`,
+        brandName: String(fd.get('brandName') || '').trim(),
+        planName: String(fd.get('planName') || '').trim(),
+        priceCny: Number(fd.get('priceCny') || 0),
+        trafficGb: Number(fd.get('trafficGb') || 1),
+        cycle: (fd.get('cycle') as BillingCycle) || 'monthly',
+        couponRule: String(fd.get('couponRule') || '').trim(),
+        deviceLimit: String(fd.get('deviceLimit') || '').trim(),
+        routeSummary: String(fd.get('routeSummary') || '').trim(),
+        refundPolicy: String(fd.get('refundPolicy') || '').trim(),
+      });
+      form.reset();
+      saveAndRender();
+    });
+
+    wbTbody.addEventListener('click', (e) => {
+      const id = (e.target as HTMLElement).getAttribute('data-remove-wb');
+      if (id) {
+        items = items.filter((i) => i.id !== id);
+        saveAndRender();
+      }
+    });
+
+    saveAndRender();
+  });
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>

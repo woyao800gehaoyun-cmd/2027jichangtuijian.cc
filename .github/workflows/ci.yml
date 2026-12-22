@@ -1,0 +1,36 @@
+name: Build, Quality Audit & IndexNow
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Astro site and Pagefind index
+        run: npm run build
+
+      - name: Run full SEO, link, brand, keyword, and calculator audits
+        run: npm run audit:all
+
+      - name: Submit sitemap URLs to IndexNow (on main push)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          INDEXNOW_EXECUTE: 'true'
+        run: node scripts/indexnow-submit.mjs

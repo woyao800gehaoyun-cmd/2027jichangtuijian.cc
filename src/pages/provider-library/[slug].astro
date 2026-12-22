@@ -1,0 +1,318 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AffiliateLink from '../../components/AffiliateLink.astro';
+import { BRANDS } from '../../data/brands';
+import { BRAND_PACKAGES } from '../../data/packages';
+import { SITE } from '../../data/site';
+import { calculatePlanCost } from '../../utils/calculator';
+import { buildArticleJsonLd, buildBreadcrumbJsonLd } from '../../utils/seo';
+
+export function getStaticPaths() {
+  return BRANDS.map((brand) => ({
+    params: { slug: brand.slug },
+    props: { brand },
+  }));
+}
+
+const { brand } = Astro.props;
+const pkgs = BRAND_PACKAGES.filter((p) => p.brandSlug === brand.slug);
+const reviews = await getCollection('brandReviews', ({ data }) => data.brandSlug === brand.slug);
+const reviewEntry = reviews[0];
+const renderedReview = reviewEntry ? await render(reviewEntry) : null;
+const ReviewContent = renderedReview?.Content;
+
+const breadcrumb = buildBreadcrumbJsonLd([
+  { name: '首页', url: '/' },
+  { name: '机场品牌资料库', url: '/provider-library/' },
+  { name: `#${brand.rank} ${brand.name}`, url: `/provider-library/${brand.slug}/` },
+]);
+
+const articleSchema = buildArticleJsonLd({
+  title: `${brand.name}深度测评（2027第${brand.rank}名）｜原价套餐、优惠码${brand.couponCode}与真实体验`,
+  description: `${brand.name}2027年度消费者视角深度测评：详细拆解原价套餐、每GB成本、优惠码${brand.couponCode}、线路稳定性、晚高峰速度与客服处理效率。`,
+  url: `/provider-library/${brand.slug}/`,
+  publishedDate: brand.verifiedAt,
+  updatedDate: brand.verifiedAt,
+  section: '机场品牌资料库',
+  keywords: [brand.name, `${brand.name}怎么样`, `${brand.name}优惠码`, brand.couponCode],
+});
+
+const otherTopBrands = BRANDS.filter((b) => b.slug !== brand.slug).slice(0, 5);
+---
+
+<BaseLayout
+  title={`${brand.name}2027深度测评（综合第${brand.rank}名）｜套餐价格、优惠码${brand.couponCode}与稳健度解析 - ${SITE.brandZh}`}
+  description={`${brand.name}（2027综合排名第${brand.rank}）消费者深度测评：包含完整打折前原价套餐表、官方优惠码${brand.couponCode}、稳定性与线路分析、晚高峰速度体感与客服处理效率评估。`}
+  canonicalPath={`/provider-library/${brand.slug}/`}
+  ogType="article"
+  publishedDate={brand.verifiedAt}
+  jsonLd={[breadcrumb, articleSchema]}
+>
+  <section class="brand-hero">
+    <div class="container">
+      <nav aria-label="面包屑导航">
+        <ol class="breadcrumb">
+          <li><a href="/">首页</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/provider-library/">品牌资料库</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">#{brand.rank} {brand.name}</li>
+        </ol>
+      </nav>
+      <div class="brand-hero__top">
+        <span class="ed-num">{brand.code}</span>
+        <span class={`tag ${brand.rank <= 2 ? 'tag--orange' : 'tag--blue'}`}>{brand.rankBadge}</span>
+        <span class="tag tag--ink mono">优惠码：{brand.couponCode}</span>
+        <span class="mono" style="font-size:0.82rem;color:var(--ink-muted);">价格核实：{brand.verifiedAt}</span>
+      </div>
+      <h1>#{brand.rank} {brand.name} — 2027消费者深度测评与原价套餐档案</h1>
+      <p class="brand-hero__note">{brand.rankingReason}</p>
+
+      <div class="brand-hero__cta">
+        <AffiliateLink
+          brandName={brand.name}
+          url={brand.affiliateUrl}
+          label={`前往 ${brand.name} 官方注册入口（优惠码：${brand.couponCode}）`}
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="container brand-detail-grid">
+      <div class="brand-main">
+        <h2>{brand.name} 全量打折前原价套餐与每GB核算表</h2>
+        <p style="font-size:0.9rem;color:var(--ink-secondary);margin-bottom:14px;">
+          以下均为官方打折前原始标价（1TB 按 1024GB 计算），结账输入官方优惠码 <code class="mono">{brand.couponCode}</code> 可享实时折后价。
+        </p>
+        <div class="table-wrap">
+          <table class="ed-table">
+            <thead>
+              <tr>
+                <th>套餐名称</th>
+                <th>打折前原价</th>
+                <th>流量配额</th>
+                <th>计费周期</th>
+                <th>原价每GB参考成本</th>
+                <th>月均参考支出</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                pkgs.map((p) => {
+                  const calc = calculatePlanCost({
+                    priceCny: p.priceCny,
+                    trafficGb: p.trafficGb,
+                    cycle: p.cycle,
+                    estimatedMonths: 6,
+                  });
+                  return (
+                    <tr>
+                      <td>
+                        <strong>{p.planName}</strong>
+                        {p.isFeaturedPlan && <span class="tag tag--orange" style="margin-left:6px;">主推</span>}
+                      </td>
+                      <td class="mono"><strong>¥{p.priceCny}</strong></td>
+                      <td class="mono">{p.trafficGb === 1024 ? '1TB (1024GB)' : `${p.trafficGb} GB`}</td>
+                      <td>{p.cycleLabel}</td>
+                      <td class="mono">¥{calc.costPerGb.toFixed(4)} / GB</td>
+                      <td class="mono">¥{calc.monthlyCost.toFixed(2)} / 月</td>
+                    </tr>
+                  );
+                })
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <h2 style="margin-top:32px;">四维核心体验速览（稳定 / 线路 / 速度 / 客服）</h2>
+        <div class="table-wrap">
+          <table class="ed-table">
+            <tbody>
+              <tr>
+                <th style="width:160px;">综合排序与理由</th>
+                <td><strong>第 {brand.rank} 名</strong> — {brand.rankingReason}</td>
+              </tr>
+              <tr>
+                <th>主推套餐建议</th>
+                <td>{brand.featuredPlanNote}</td>
+              </tr>
+              <tr>
+                <th>线路与调度架构</th>
+                <td>{brand.routeInfo}</td>
+              </tr>
+              <tr>
+                <th>长期稳定性评估</th>
+                <td>{brand.stabilityScore}</td>
+              </tr>
+              <tr>
+                <th>速度与晚高峰表现</th>
+                <td>{brand.speedNote}</td>
+              </tr>
+              <tr>
+                <th>客服与工单效率</th>
+                <td>{brand.supportNote}</td>
+              </tr>
+              <tr>
+                <th>官方优惠码</th>
+                <td class="mono"><strong>{brand.couponCode}</strong>（{brand.couponSummary}）</td>
+              </tr>
+              <tr>
+                <th>适配客户端</th>
+                <td>{brand.clients.join(' / ')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {
+          ReviewContent && (
+            <div class="review-article-wrap">
+              <div class="review-divider">
+                <span class="ed-num">REVIEW</span>
+                <span class="mono" style="font-size:0.8rem;color:var(--blue);font-weight:700;">
+                  IN-DEPTH CONSUMER REVIEW · 消费者视角深度长测
+                </span>
+              </div>
+              <div class="prose">
+                <ReviewContent />
+              </div>
+            </div>
+          )
+        }
+
+        <div class="disclosure-box" style="margin-top:28px;">
+          <strong>下单前提醒与商业披露：</strong>
+          上方注册按钮为 {brand.name} 经核实的官方推广入口（<code>rel="nofollow sponsored noopener"</code>）。下单前建议先使用
+          <a href="/tools/cost-calculator/">套餐成本计算器</a>核算折后每 GB 成本，并过一遍
+          <a href="/purchase-checklist/">购买前 8 项风险检查清单</a>。
+        </div>
+      </div>
+
+      <aside class="brand-side">
+        <div class="ed-card">
+          <h3>快速核对卡片</h3>
+          <dl class="side-dl">
+            <dt>综合排名</dt>
+            <dd>第 {brand.rank} 名（{brand.rankBadge}）</dd>
+            <dt>官方优惠码</dt>
+            <dd class="mono"><strong>{brand.couponCode}</strong></dd>
+            <dt>最适合谁买</dt>
+            <dd>
+              <ul>
+                {brand.suitableFor.map((s) => <li>{s}</li>)}
+              </ul>
+            </dd>
+          </dl>
+          <div style="margin-top:12px;">
+            <AffiliateLink brandName={brand.name} url={brand.affiliateUrl} label={`直达 ${brand.name} 官网`} compact={true} />
+          </div>
+        </div>
+
+        <div class="ed-card" style="margin-top:16px;">
+          <h3>按排名对比其他品牌</h3>
+          <ul class="other-brand-list">
+            {
+              otherTopBrands.map((b) => (
+                <li>
+                  <a href={`/provider-library/${b.slug}/`}>
+                    <span class="mono">#{b.rank}</span> {b.name}（码：{b.couponCode}）
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <a href="/tools/package-comparator/" class="btn btn--outline btn--sm" style="width:100%;margin-top:10px;">
+            打开全量 57 套套餐比较器
+          </a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .brand-hero {
+    background: var(--paper-elevated);
+    border-bottom: 2px solid var(--ink);
+    padding-block: clamp(28px, 4vw, 52px);
+  }
+  .brand-hero__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .brand-hero__note {
+    max-width: 74ch;
+    color: var(--ink-secondary);
+    margin-bottom: 20px;
+  }
+  .brand-hero__cta {
+    max-width: 74ch;
+  }
+  .brand-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.85fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .brand-main,
+  .brand-side {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .review-article-wrap {
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 2px solid var(--ink);
+  }
+  .review-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .side-dl {
+    margin: 10px 0 0;
+    display: grid;
+    gap: 8px;
+    font-size: 0.88rem;
+  }
+  .side-dl dt {
+    font-weight: 700;
+    color: var(--blue-dark);
+    font-size: 0.78rem;
+  }
+  .side-dl dd {
+    margin: 0;
+    color: var(--ink-secondary);
+  }
+  .side-dl ul {
+    margin: 4px 0 0;
+    padding-left: 1.15rem;
+  }
+  .other-brand-list {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 0.88rem;
+  }
+  .other-brand-list a {
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .other-brand-list a:hover {
+    color: var(--blue);
+    text-decoration: underline;
+  }
+  @media (max-width: 900px) {
+    .brand-detail-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

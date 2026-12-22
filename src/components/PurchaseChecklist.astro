@@ -1,0 +1,334 @@
+---
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+
+const CHECKLIST_ITEMS = [
+  {
+    id: 'chk-plan-clarity',
+    num: '01',
+    title: '套餐价格、流量与计费周期是否看清楚',
+    detail: '确认标价是月付、季付还是年付，是否含隐性手续费，避免把“月均价”误认为单月可付价格。',
+    riskWeight: '高',
+  },
+  {
+    id: 'chk-traffic-reset',
+    num: '02',
+    title: '流量是否月度重置（还是不限时一次性）',
+    detail: '核对重置日期是按购买日还是自然月1日，以及未使用流量是否结转、超额后是否支持购买重置包。',
+    riskWeight: '高',
+  },
+  {
+    id: 'chk-device-limit',
+    num: '03',
+    title: '是否有设备数或同时在线IP限制',
+    detail: '手机、电脑、平板与路由器同时在线时，若套餐限制2台设备，容易触发断连或封禁提示。',
+    riskWeight: '中',
+  },
+  {
+    id: 'chk-client-support',
+    num: '04',
+    title: '是否支持你的目标客户端与协议',
+    detail: '确认服务商提供的订阅格式兼容 Clash Verge Rev / Mihomo / Shadowrocket / V2RayN / sing-box，避免老内核报错。',
+    riskWeight: '高',
+  },
+  {
+    id: 'chk-route-clarity',
+    num: '05',
+    title: '线路信息与节点倍率是否清楚',
+    detail: '看清是IEPL/IPLC、BGP中转还是直连，以及常用香港、日本、美国节点是否为1x倍率还是2x/3x高倍率。',
+    riskWeight: '高',
+  },
+  {
+    id: 'chk-coupon-rule',
+    num: '06',
+    title: '优惠码是否适用当前周期及续费价格',
+    detail: '区分一次性首购折扣与循环折扣，确认优惠码是否有最低周期限制（如仅限年付），以及下次续费原价。',
+    riskWeight: '中',
+  },
+  {
+    id: 'chk-refund-terms',
+    num: '07',
+    title: '退款条款与工单客服渠道是否明确',
+    detail: '绝大多数机场属于虚拟即时交付服务，不支持无理由退款或按已用流量扣费；首次使用务必从月付小额试错。',
+    riskWeight: '高',
+  },
+  {
+    id: 'chk-order-record',
+    num: '08',
+    title: '是否保存了购买记录与官方防失联入口',
+    detail: '支付前用独立邮箱注册，下单后截图保存订单号、套餐明细与官方公告频道，不保存任何支付密码或敏感凭证。',
+    riskWeight: '中',
+  },
+];
+---
+
+<div class={`checklist-widget ${compact ? 'checklist-widget--compact' : ''}`} data-purchase-checklist>
+  <div class="chk-summary">
+    <div class="chk-summary__top">
+      <div>
+        <span class="ed-kicker">PRE-PURCHASE AUDIT · 8项风险自检</span>
+        <h3>下单前完成率：<span class="mono" data-chk-count>0 / 8</span></h3>
+      </div>
+      <span class="chk-badge" data-chk-status>待开始核对</span>
+    </div>
+    <div class="chk-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" data-chk-bar-wrap>
+      <div class="chk-progress-fill" data-chk-bar style="width: 0%"></div>
+    </div>
+    <p class="chk-privacy">
+      隐私声明：本工具完全在本地浏览器运行，不收集邮箱、订单号或任何个人敏感信息。
+    </p>
+  </div>
+
+  <div class="chk-list">
+    {
+      CHECKLIST_ITEMS.map((item) => (
+        <label class="chk-item">
+          <input type="checkbox" value={item.id} data-chk-box />
+          <span class="chk-num mono">{item.num}</span>
+          <span class="chk-body">
+            <span class="chk-title">
+              {item.title}
+              <span class={`tag ${item.riskWeight === '高' ? 'tag--orange' : 'tag--gray'}`}>
+                风险权重：{item.riskWeight}
+              </span>
+            </span>
+            <span class="chk-detail">{item.detail}</span>
+          </span>
+        </label>
+      ))
+    }
+  </div>
+
+  <div class="chk-actions">
+    <button type="button" class="btn btn--primary btn--sm" data-chk-copy>复制本次核对结果文本</button>
+    <button type="button" class="btn btn--outline btn--sm" data-chk-reset>清空勾选</button>
+    <span class="chk-copy-msg" data-chk-msg aria-live="polite"></span>
+  </div>
+</div>
+
+<style>
+  .checklist-widget {
+    background: var(--paper-card);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-md);
+    padding: clamp(18px, 3vw, 28px);
+  }
+
+  .chk-summary {
+    padding-bottom: 18px;
+    border-bottom: 1.5px solid var(--border);
+    margin-bottom: 18px;
+  }
+
+  .chk-summary__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .chk-summary__top h3 {
+    margin: 0;
+  }
+
+  .chk-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.84rem;
+    font-weight: 700;
+    background: var(--gray);
+    color: var(--ink);
+  }
+
+  .chk-badge.is-mid {
+    background: var(--orange-soft);
+    color: var(--orange-deep);
+  }
+
+  .chk-badge.is-ready {
+    background: #dff0e6;
+    color: var(--success);
+  }
+
+  .chk-progress-track {
+    height: 12px;
+    background: var(--gray);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .chk-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--orange));
+    transition: width 0.25s ease;
+  }
+
+  .chk-privacy {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  .chk-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .chk-item {
+    display: grid;
+    grid-template-columns: 20px auto minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--paper-elevated);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .chk-item:hover {
+    border-color: var(--blue);
+  }
+
+  .chk-item:has(input:checked) {
+    background: #edf4ef;
+    border-color: var(--success);
+  }
+
+  .chk-item input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--blue);
+  }
+
+  .chk-num {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--orange-deep);
+    padding-top: 2px;
+  }
+
+  .chk-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .chk-title {
+    font-weight: 700;
+    font-size: 0.93rem;
+    color: var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chk-detail {
+    font-size: 0.83rem;
+    color: var(--ink-secondary);
+    line-height: 1.55;
+  }
+
+  .chk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .chk-copy-msg {
+    font-size: 0.84rem;
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  @media (max-width: 780px) {
+    .chk-list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  const STORAGE_KEY = 'abg_2027_purchase_checklist_v1';
+
+  document.querySelectorAll<HTMLElement>('[data-purchase-checklist]').forEach((root) => {
+    const boxes = Array.from(root.querySelectorAll<HTMLInputElement>('[data-chk-box]'));
+    const countEl = root.querySelector<HTMLElement>('[data-chk-count]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-chk-status]')!;
+    const barEl = root.querySelector<HTMLElement>('[data-chk-bar]')!;
+    const barWrap = root.querySelector<HTMLElement>('[data-chk-bar-wrap]')!;
+    const msgEl = root.querySelector<HTMLElement>('[data-chk-msg]')!;
+
+    try {
+      const saved: string[] = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      boxes.forEach((b) => {
+        b.checked = saved.includes(b.value);
+      });
+    } catch {}
+
+    function update() {
+      const checked = boxes.filter((b) => b.checked);
+      const n = checked.length;
+      const total = boxes.length;
+      const pct = Math.round((n / total) * 100);
+
+      countEl.textContent = `${n} / ${total}`;
+      barEl.style.width = `${pct}%`;
+      barWrap.setAttribute('aria-valuenow', String(n));
+
+      statusEl.classList.remove('is-mid', 'is-ready');
+      if (n === total) {
+        statusEl.textContent = '已完成全部核对 · 可理性决策';
+        statusEl.classList.add('is-ready');
+      } else if (n >= 5) {
+        statusEl.textContent = '核对过半 · 请补全剩余高风险项';
+        statusEl.classList.add('is-mid');
+      } else if (n > 0) {
+        statusEl.textContent = '风险仍高 · 建议继续逐项核查';
+      } else {
+        statusEl.textContent = '待开始核对';
+      }
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(checked.map((b) => b.value)));
+      } catch {}
+    }
+
+    boxes.forEach((b) => b.addEventListener('change', update));
+
+    root.querySelector('[data-chk-reset]')?.addEventListener('click', () => {
+      boxes.forEach((b) => (b.checked = false));
+      msgEl.textContent = '';
+      update();
+    });
+
+    root.querySelector('[data-chk-copy]')?.addEventListener('click', async () => {
+      const lines = boxes.map((b) => {
+        const title = b.closest('.chk-item')?.querySelector('.chk-title')?.childNodes[0]?.textContent?.trim() || b.value;
+        return `${b.checked ? '[已核对]' : '[未核对]'} ${title}`;
+      });
+      const text = `机场选购研究所 — 购买前8项核对清单\n${lines.join('\n')}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        msgEl.textContent = '已复制到剪贴板';
+      } catch {
+        msgEl.textContent = '请手动记录勾选结果';
+      }
+    });
+
+    update();
+  });
+</script>
