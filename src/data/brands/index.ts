@@ -15,7 +15,7 @@ export const BRANDS: BrandProfile[] = [
     rank: 1,
     rankBadge: '综合第 1 名 · 稳健首选',
     positioning: '长期稳定性、晚高峰承压与客服效率综合第一，兼顾限时年付小包与不限时按量双王牌',
-    affiliateUrl: 'https://gnt001.gntvipaff.cc/#/?code=3Nq3FpHu',
+    affiliateUrl: 'https://vip01.gntvipaff.cc/#/?code=3Nq3FpHu',
     couponCode: 'GNT80',
     featuredPlanNote: '主推限时年付小包（89元/年·每月50G）与不限时流量套餐（89元/200G用完为止），月付基础版18元/月120G同样均衡',
     rankingReason:
